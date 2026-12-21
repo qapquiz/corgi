@@ -7,7 +7,6 @@ import * as terminal_info from "./terminal_info";
 import { Parser, type Input } from "./terminal_input";
 import * as keyboard from "./keyboard";
 import * as hostBackground from "./host_background";
-import * as crash from "./crash";
 import * as errors from "./errors";
 import * as i18n from "./i18n";
 
@@ -36,7 +35,6 @@ export function cleanup(): void {
  * when one is thrown again, so a rejection prints here. */
 function rejected(reason: unknown): void {
   cleanup();
-  crash.notePanic(reason);
   console.error(reason);
   process.exit(1);
 }

@@ -1,0 +1,84 @@
+name: Release
+
+# Builds a linux-arm64 corgi with no crash reporting and no update feed, and
+# attaches it to a GitHub Release. Push a `vX.Y.Z` tag for a release, or run
+# this by hand for a `dev-<sha>` prerelease. The binary is unmanaged: place it
+# yourself under ~/.local/share/corgi/releases/<version>/ (mode 0700) and point
+# the launcher at it. See docs/releases.md.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux-arm64:
+    name: Linux ARM64 (no Sentry)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      # Same inputs as platform.yml, so a release reuses the native layer a CI run built.
+      - name: Native layer key
+        id: native-key
+        shell: bash
+        run: echo "hash=$(git rev-parse HEAD:native HEAD:scripts/zig HEAD:scripts/tools.sh HEAD:build.ts HEAD:.github/workflows/platform.yml | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
+      - id: native
+        uses: actions/cache@v6
+        with:
+          path: native/zig-out
+          key: native-${{ runner.os }}-${{ runner.arch }}-${{ steps.native-key.outputs.hash }}
+      - if: steps.native.outputs.cache-hit != 'true'
+        uses: actions/cache@v6
+        with:
+          path: .tools/zig-*
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/zig') }}
+      - name: Install Zig
+        if: steps.native.outputs.cache-hit != 'true'
+        run: ./scripts/zig version
+      - if: steps.native.outputs.cache-hit != 'true'
+        uses: actions/cache@v6
+        with:
+          path: native/zig-pkg
+          key: zig-pkg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/build.zig.zon') }}
+      - run: bun install --frozen-lockfile
+      - name: Build
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then version="0.0.0"; fi
+          bun build.ts --ci --target linux-arm64 --native-root "$PWD/native/zig-out" --outfile dist/corgi \
+            --release-version "$version" --release-commit "$GITHUB_SHA"
+      - name: Checksum
+        working-directory: dist
+        run: |
+          mv corgi corgi-linux-aarch64
+          sha256sum corgi-linux-aarch64 > corgi-linux-aarch64.sha256
+          cat corgi-linux-aarch64.sha256
+      - name: Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="$GITHUB_REF_NAME"; flags=()
+          else
+            tag="dev-$(git rev-parse --short HEAD)"; flags=(--prerelease)
+          fi
+          commit="$(git rev-parse HEAD)"
+          gh release create "$tag" "${flags[@]}" --target "$commit" \
+            --title "corgi $tag, linux-arm64, no crash reporting" \
+            --notes "Built from [$commit]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$commit) by the \`Release\` workflow.
+
+          No Sentry, no update feed, no auto-update. Unmanaged binary: place it under \`~/.local/share/corgi/releases/$tag/\` and point your launcher at it. Verify with \`sha256sum -c corgi-linux-aarch64.sha256\`." \
+            dist/corgi-linux-aarch64 dist/corgi-linux-aarch64.sha256

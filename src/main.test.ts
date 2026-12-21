@@ -2,7 +2,6 @@ import { test, expect, spyOn } from "bun:test";
 import { actionNames, ensureServer, executable, failure, providerAlias, paneId, run, say } from "./main";
 import { specs } from "./action";
 import * as rpc_http from "./rpc_http";
-import * as crash from "./crash";
 import * as updates from "./updates";
 import * as integration from "./integration";
 import * as accountCommand from "./account_command";
@@ -143,7 +142,6 @@ test("open inside a pane quietly sends its viewer the folder's real path", async
 test("--help prints help instead of running the command", async () => {
   const request = spyOn(rpc_http.Client.prototype, "call").mockResolvedValue({ ok: true });
   const output = spyOn(process.stdout, "write").mockReturnValue(true);
-  const init = spyOn(crash, "init").mockImplementation(() => {});
   const update = spyOn(updates, "internal").mockResolvedValue(false);
   try {
     for (const [args, expected] of [
@@ -167,12 +165,10 @@ test("--help prints help instead of running the command", async () => {
       expect(String(output.mock.calls[0]?.[0])).toContain(expected);
     }
     expect(request).not.toHaveBeenCalled();
-    expect(init).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
   } finally {
     request.mockRestore();
     output.mockRestore();
-    init.mockRestore();
     update.mockRestore();
   }
 });

@@ -21,7 +21,6 @@ import * as updates from "./updates";
 import * as current_release from "./current_release";
 import { testBuild } from "./build_assets";
 import * as config from "./build_config";
-import * as crash from "./crash";
 import * as build_id from "./build_id";
 import * as localeHost from "./locale_host";
 import * as i18n from "./i18n";
@@ -436,12 +435,6 @@ export async function run(args = process.argv.slice(2)): Promise<void> {
     n.native_log_stderr(true);
     (await import("./detection")).configureNative();
   }
-  if (["serve", "__handoff", "attach", "--no-update", "__viewer-test"].includes(command))
-    try {
-      crash.init(command === "serve" || command === "__handoff" ? "daemon" : "viewer");
-    } catch (error) {
-      console.error("crash reports are off:", error);
-    }
   if (await updates.internal(args, executable)) return;
   if (alias) {
     const integration = await import("./integration");
@@ -519,11 +512,6 @@ export async function run(args = process.argv.slice(2)): Promise<void> {
       if (!routed) await updates.startup(daemon, executable, ["open", folder]);
       await ensureServer(daemon);
       await (await import("./state_report")).showRepairs(path);
-      try {
-        crash.init("viewer");
-      } catch (error) {
-        console.error("crash reports are off:", error);
-      }
       const client = await import("./client");
       await client.attach(path, folder, () => ensureServer(daemon, executable, [], true));
       return;
@@ -537,11 +525,6 @@ export async function run(args = process.argv.slice(2)): Promise<void> {
       }
       if (!process.stdin.isTTY || !process.stdout.isTTY) throw Error("TerminalRequired");
       await ensureServer(daemon);
-      try {
-        crash.init("viewer");
-      } catch (error) {
-        console.error("crash reports are off:", error);
-      }
       const client = await import("./client");
       await client.onboard(path, () => ensureServer(daemon, executable, [], true));
       return;

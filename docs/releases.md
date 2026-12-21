@@ -140,8 +140,9 @@ bun run publish VERSION --publish-only
 ```
 
 A release test published can be promoted from any branch, as its `test/VERSION`
-tag keeps the commit on origin; other stable releases come from `main`. Test
-releases report crashes to Sentry like stable ones.
+tag keeps the commit on origin; other stable releases come from `main`. This fork
+has no crash reporting: `src/crash.ts` is removed and `build.ts` bakes in no Sentry
+DSN. `native/crash.c` stays compiled into `libcorgi_system` but nothing loads it.
 
 ## Omarchy
 

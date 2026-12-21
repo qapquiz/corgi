@@ -149,7 +149,7 @@ const config = {
   releaseCommit: releaseCommit || gitCommit(),
   updateURL: option("update-url"),
   updatePublicKey: option("update-public-key"),
-  sentryDSN: option("sentry-dsn"),
+  // This fork has no crash reporting: no DSN is ever baked in.
 };
 // The same inputs keep their first build's time, so the binary and the daemon's build id stay put.
 // The Git label on an ordinary dev build describes when it was compiled.
