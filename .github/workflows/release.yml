@@ -89,7 +89,7 @@ jobs:
           commit="$(git rev-parse HEAD)"
           notes="Built from [$commit]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$commit) by the \`Release\` workflow.
 
-          No Sentry, no update feed, no auto-update. Unmanaged binaries: place one under \`~/.local/share/corgi/releases/$tag/\` and point your launcher at it. Verify with \`sha256sum -c <file>.sha256\`.
+          No Sentry, no update feed, no auto-update. Unmanaged binaries: place one under \`~/.local/share/corgi/releases/$tag/\` and point your launcher at it. Verify with \`sha256sum -c <file>.sha256\`. Install steps, WSL notes, and how to sync with upstream: [FORK.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$commit/FORK.md).
           - \`corgi-linux-x86_64\`: Intel/AMD Linux, WSL2 on a PC
           - \`corgi-linux-aarch64\`: Linux ARM64, Raspberry Pi 4/5, Windows-on-ARM WSL2"
           # Both matrix jobs target one release: whichever lands second uploads to the first's.
