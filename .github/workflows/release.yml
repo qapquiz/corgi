@@ -88,7 +88,7 @@ jobs:
           notes="Built from [$commit]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$commit) by the \`Release\` workflow.
 
           No Sentry, no update feed, no auto-update. Unmanaged binary: place it under \`~/.local/share/corgi/releases/$tag/\` and point your launcher at it. Verify with \`sha256sum -c <file>.sha256\`. Install steps, WSL notes, and how to sync with upstream: [FORK.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$commit/FORK.md).
-          \`corgi-linux-x86_64\`: Intel/AMD Linux, WSL2 on a PC.\"
+          \`corgi-linux-x86_64\`: Intel/AMD Linux, WSL2 on a PC."
           # With more matrix entries, whichever job lands second uploads to the first's release.
           gh release create "$tag" "${flags[@]}" --target "$commit" \
             --title "corgi $tag, linux x86_64, no crash reporting" \
