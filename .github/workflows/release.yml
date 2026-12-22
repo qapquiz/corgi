@@ -1,11 +1,12 @@
 name: Release
 
-# Builds corgi for linux x86_64 and arm64 with no crash reporting and no update
-# feed, and attaches both to a GitHub Release. Push a `vX.Y.Z` tag for a release,
-# or run this by hand for a `dev-<sha>` prerelease (needs this file on `main`).
-# The binaries are unmanaged: place one yourself under
+# Builds corgi for linux x86_64 with no crash reporting and no update feed,
+# and attaches it to a GitHub Release. Push a `vX.Y.Z` tag for a release, or
+# run this by hand for a `dev-<sha>` prerelease (needs this file on `main`).
+# The binary is unmanaged: place it yourself under
 # ~/.local/share/corgi/releases/<version>/ (mode 0700) and point the launcher at
-# it. See docs/releases.md.
+# it. See FORK.md. To ship arm64 again, add an `os: ubuntu-24.04-arm`,
+# `target: linux-arm64`, `arch: aarch64` entry to the matrix.
 
 on:
   push:
@@ -31,9 +32,6 @@ jobs:
           - os: ubuntu-latest
             target: linux-x64
             arch: x86_64
-          - os: ubuntu-24.04-arm
-            target: linux-arm64
-            arch: aarch64
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -89,12 +87,11 @@ jobs:
           commit="$(git rev-parse HEAD)"
           notes="Built from [$commit]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$commit) by the \`Release\` workflow.
 
-          No Sentry, no update feed, no auto-update. Unmanaged binaries: place one under \`~/.local/share/corgi/releases/$tag/\` and point your launcher at it. Verify with \`sha256sum -c <file>.sha256\`. Install steps, WSL notes, and how to sync with upstream: [FORK.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$commit/FORK.md).
-          - \`corgi-linux-x86_64\`: Intel/AMD Linux, WSL2 on a PC
-          - \`corgi-linux-aarch64\`: Linux ARM64, Raspberry Pi 4/5, Windows-on-ARM WSL2"
-          # Both matrix jobs target one release: whichever lands second uploads to the first's.
+          No Sentry, no update feed, no auto-update. Unmanaged binary: place it under \`~/.local/share/corgi/releases/$tag/\` and point your launcher at it. Verify with \`sha256sum -c <file>.sha256\`. Install steps, WSL notes, and how to sync with upstream: [FORK.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$commit/FORK.md).
+          \`corgi-linux-x86_64\`: Intel/AMD Linux, WSL2 on a PC.\"
+          # With more matrix entries, whichever job lands second uploads to the first's release.
           gh release create "$tag" "${flags[@]}" --target "$commit" \
-            --title "corgi $tag, linux x86_64 + aarch64, no crash reporting" \
+            --title "corgi $tag, linux x86_64, no crash reporting" \
             --notes "$notes" \
             "dist/corgi-linux-${{ matrix.arch }}" "dist/corgi-linux-${{ matrix.arch }}.sha256" \
           || gh release upload "$tag" --clobber \
